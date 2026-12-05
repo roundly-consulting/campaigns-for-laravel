@@ -1,0 +1,178 @@
+{
+    "campaign": {
+        "uuid": "851d62ce-9d90-475b-89f8-b14f56050dd8",
+        "subject": "Spring sale",
+        "content": "<h1>Hi</h1>",
+        "fromName": "Shop",
+        "fromAddress": "shop@example.com",
+        "progress": {
+            "status": "Completed",
+            "sent": 2,
+            "failed": 1,
+            "pending": 0,
+            "total": 3,
+            "remaining": 0,
+            "percentage": 66.67
+        },
+        "startedAt": "2026-01-02T03:04:05+00:00",
+        "endedAt": "2026-01-02T03:09:00+00:00",
+        "batch": "0199f3c2-5b8d-7f3e-9a16-2d4b8e0c7f53"
+    },
+    "created_campaign": {
+        "uuid": "fc6aa8c0-79fa-420f-92a3-405167140616",
+        "subject": "Draft",
+        "content": "",
+        "fromName": "",
+        "fromAddress": "",
+        "progress": {
+            "status": "Created",
+            "sent": 0,
+            "failed": 0,
+            "pending": 0,
+            "total": 0,
+            "remaining": 0,
+            "percentage": 0.0
+        },
+        "startedAt": null,
+        "endedAt": null,
+        "batch": null
+    },
+    "progress": [
+        {
+            "status": "Created",
+            "sent": 0,
+            "failed": 0,
+            "pending": 0,
+            "total": 0,
+            "remaining": 0,
+            "percentage": 0.0
+        },
+        {
+            "status": "Processing",
+            "sent": 1,
+            "failed": 0,
+            "pending": 2,
+            "total": 3,
+            "remaining": 2,
+            "percentage": 33.33
+        },
+        {
+            "status": "Processing",
+            "sent": 2,
+            "failed": 0,
+            "pending": 1,
+            "total": 3,
+            "remaining": 1,
+            "percentage": 66.67
+        },
+        {
+            "status": "Processing",
+            "sent": 10,
+            "failed": 2,
+            "pending": 21,
+            "total": 33,
+            "remaining": 21,
+            "percentage": 30.3
+        },
+        {
+            "status": "Completed",
+            "sent": 2,
+            "failed": 0,
+            "pending": 0,
+            "total": 2,
+            "remaining": 0,
+            "percentage": 100.0
+        },
+        {
+            "status": "Failed",
+            "sent": 0,
+            "failed": 3,
+            "pending": 0,
+            "total": 3,
+            "remaining": 0,
+            "percentage": 0.0
+        },
+        {
+            "status": "Canceled",
+            "sent": 1,
+            "failed": 9,
+            "pending": 0,
+            "total": 7,
+            "remaining": 0,
+            "percentage": 14.29
+        }
+    ],
+    "recipients": [
+        {
+            "uuid": "00000000-0000-4000-8000-000000000001",
+            "name": "Ann",
+            "reachableAt": "ann@example.com",
+            "hasBeenProcessed": false,
+            "errorOccured": false,
+            "errorMessage": null,
+            "campaignUuid": null,
+            "recipientType": null,
+            "recipientId": null,
+            "meta": null
+        },
+        {
+            "uuid": "00000000-0000-4000-8000-000000000002",
+            "name": "Bob",
+            "reachableAt": null,
+            "hasBeenProcessed": true,
+            "errorOccured": false,
+            "errorMessage": null,
+            "campaignUuid": "851d62ce-9d90-475b-89f8-b14f56050dd8",
+            "recipientType": "user",
+            "recipientId": 7,
+            "meta": {
+                "locale": "sk",
+                "tier": 2
+            }
+        },
+        {
+            "uuid": "00000000-0000-4000-8000-000000000003",
+            "name": "Cyril",
+            "reachableAt": "cyril@example.com",
+            "hasBeenProcessed": false,
+            "errorOccured": true,
+            "errorMessage": "Mailbox full",
+            "campaignUuid": "851d62ce-9d90-475b-89f8-b14f56050dd8",
+            "recipientType": "member",
+            "recipientId": "01JD8Z6X3M9V2Q4R5S6T7U8V9W",
+            "meta": null
+        }
+    ],
+    "statuses": [
+        {
+            "value": "Created",
+            "label": "Created",
+            "terminal": false
+        },
+        {
+            "value": "Pending",
+            "label": "Pending",
+            "terminal": false
+        },
+        {
+            "value": "Processing",
+            "label": "Processing",
+            "terminal": false
+        },
+        {
+            "value": "Completed",
+            "label": "Completed",
+            "terminal": true
+        },
+        {
+            "value": "Failed",
+            "label": "Failed",
+            "terminal": true
+        },
+        {
+            "value": "Canceled",
+            "label": "Canceled",
+            "terminal": true
+        }
+    ]
+}

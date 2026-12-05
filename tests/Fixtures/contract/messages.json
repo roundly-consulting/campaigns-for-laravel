@@ -1,0 +1,12 @@
+{
+    "campaign_not_found": "No campaign found for uuid [missing-uuid].",
+    "campaign_already_exists": "A campaign with uuid [851d62ce-9d90-475b-89f8-b14f56050dd8] already exists; prepare the new campaign under its own uuid.",
+    "cannot_start": "Campaign [851d62ce-9d90-475b-89f8-b14f56050dd8] is Processing; only a Pending (prepared) campaign can start.",
+    "cannot_move": "Campaign [851d62ce-9d90-475b-89f8-b14f56050dd8] is Processing; only a Pending campaign can move to Processing.",
+    "recipient_not_found": "No recipient [00000000-0000-4000-8000-000000000009] in campaign [851d62ce-9d90-475b-89f8-b14f56050dd8].",
+    "recipient_has_no_address": "Recipient [00000000-0000-4000-8000-000000000009] has no reachableAt address to deliver to. Give it one, or set campaigns.process-recipient-job to a job that delivers to the model.",
+    "half_a_model": "A model recipient needs both a recipientType and a recipientId.",
+    "no_address": "A recipient needs a reachableAt address unless it stands for a model.",
+    "not_a_recipient": "Every recipient must be a CampaignRecipient.",
+    "invalid_recipient_input": "Recipients must be a string, a CampaignRecipient, a Contact, or a HasContacts owner model."
+}
