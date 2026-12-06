@@ -23,6 +23,16 @@ All notable changes to `campaigns-for-laravel` are documented in this file. The 
 - Force-deleting a `CampaignRecord` deletes its recipients, and recipient rows still keyed to a
   uuid keep it taken, so a campaign prepared under a reused uuid never mails the old recipients.
 - A UUID-shaped campaign uuid is lower-cased once, so every store keys it the same way.
+- The delivery jobs run once (`$tries = 1`) and skip a recipient already delivered or a campaign
+  already Canceled, so a redelivered job never sends twice.
+- A delivered recipient stays processed when recording it fails (a `RecipientProcessed` listener
+  throws): the job fails instead of marking the recipient failed and firing `RecipientFailed`.
+- A failure reason is stored cut to 60 000 bytes on a character boundary (MySQL `text` would
+  refuse a longer one and leave no outcome); `RecipientFailed` carries the full text.
+- `SendCampaignNotification` records the recipient failed when the notification's `via()` doesn't
+  list the routed channel, instead of counting a send that never happened.
+- On the `slack` channel, a URL recipient address must be a `https://hooks.slack.com/` webhook;
+  any other URL is recorded failed without a request (recipient addresses can be user data).
 
 ## 2.1.0 - 2026-11-15
 

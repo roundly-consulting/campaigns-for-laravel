@@ -17,6 +17,7 @@ use RoundlyConsulting\Campaigns\CampaignManager;
 use RoundlyConsulting\Campaigns\CampaignRecipient;
 use RoundlyConsulting\Campaigns\Contracts\ProcessesCampaignRecipient;
 use RoundlyConsulting\Campaigns\Exceptions\RecipientHasNoAddress;
+use RoundlyConsulting\Campaigns\Jobs\Concerns\SkipsHandledRecipients;
 use RoundlyConsulting\Campaigns\Support\CampaignSettings;
 use Throwable;
 
@@ -25,10 +26,15 @@ use Throwable;
  * has one; a blank `fromAddress` (no `->from()`, no `from-address` default) keeps the mailer's
  * global `mail.from` address and name. A model recipient without a `reachableAt` is recorded
  * as failed (RecipientHasNoAddress).
+ *
+ * It runs once (`$tries = 1`) and skips a recipient already delivered or a cancelled
+ * campaign, so a redelivered job never sends the same mail twice.
  */
 final class SendCampaignEmail implements ProcessesCampaignRecipient, ShouldQueue
 {
-    use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels, SkipsHandledRecipients;
+
+    public int $tries = 1;
 
     public function __construct(public Campaign $campaign, public CampaignRecipient $recipient)
     {
@@ -37,7 +43,7 @@ final class SendCampaignEmail implements ProcessesCampaignRecipient, ShouldQueue
 
     public function handle(CampaignManager $campaigns): void
     {
-        if ($this->batch()?->cancelled()) {
+        if ($this->alreadyHandled($this->campaign, $this->recipient)) {
             return;
         }
 
@@ -58,10 +64,14 @@ final class SendCampaignEmail implements ProcessesCampaignRecipient, ShouldQueue
                     );
                 }
             });
-
-            $campaigns->campaign($this->campaign)->markProcessed($this->recipient);
         } catch (Throwable $e) {
             $campaigns->campaign($this->campaign)->markFailed($this->recipient, $e->getMessage());
+
+            return;
         }
+
+        // Outside the `try`: the mail went out, so a failure recording it (a store error, a
+        // RecipientProcessed listener) fails the job instead of marking a delivery failed.
+        $campaigns->campaign($this->campaign)->markProcessed($this->recipient);
     }
 }
