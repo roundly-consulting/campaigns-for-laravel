@@ -50,6 +50,17 @@ final class CampaignRecord extends Model
         return $this->hasMany(CampaignRecipientRecord::class, 'campaign_uuid', 'uuid');
     }
 
+    /**
+     * Force-deleting a campaign takes its recipients with it: rows left keyed to the uuid
+     * would otherwise be sent again by a campaign prepared later under the same uuid.
+     */
+    protected static function booted(): void
+    {
+        self::forceDeleted(static function (CampaignRecord $campaign): void {
+            CampaignRecipientRecord::withTrashed()->where('campaign_uuid', $campaign->uuid)->forceDelete();
+        });
+    }
+
     protected static function newFactory(): CampaignRecordFactory
     {
         return CampaignRecordFactory::new();

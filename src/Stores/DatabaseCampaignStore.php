@@ -62,7 +62,7 @@ final class DatabaseCampaignStore implements CampaignStore
 
     public function insert(Campaign $campaign): bool
     {
-        if (Str::isUuid($campaign->uuid) && CampaignRecord::withTrashed()->where('uuid', $campaign->uuid)->exists()) {
+        if (Str::isUuid($campaign->uuid) && $this->taken($campaign->uuid)) {
             return false;
         }
 
@@ -77,6 +77,17 @@ final class DatabaseCampaignStore implements CampaignStore
         }
 
         return true;
+    }
+
+    /**
+     * A uuid is taken by a campaign row (live or trashed) and by recipient rows still keyed to
+     * it: a campaign row deleted without its recipients must not free the uuid, or a campaign
+     * prepared under it would send to the old recipients too.
+     */
+    private function taken(string $uuid): bool
+    {
+        return CampaignRecord::withTrashed()->where('uuid', $uuid)->exists()
+            || CampaignRecipientRecord::withTrashed()->where('campaign_uuid', $uuid)->exists();
     }
 
     public function save(Campaign $campaign): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RoundlyConsulting\Campaigns;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 final class Campaign
 {
@@ -18,7 +19,19 @@ final class Campaign
         public ?Carbon $startedAt = null,
         public ?Carbon $endedAt = null,
         public ?string $batch = null,
-    ) {}
+    ) {
+        $this->uuid = self::normalizeUuid($uuid);
+    }
+
+    /**
+     * A UUID in its one lower-case spelling, so every store keys it the same way (Postgres
+     * lower-cases a `uuid` column; SQLite and MySQL would keep the text as given). Anything
+     * else is kept as given.
+     */
+    public static function normalizeUuid(string $uuid): string
+    {
+        return Str::isUuid($uuid) ? strtolower($uuid) : $uuid;
+    }
 
     /**
      * A clone owns its progress and timestamps, so a store that hands out copies never

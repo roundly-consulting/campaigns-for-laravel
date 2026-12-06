@@ -47,6 +47,25 @@ final readonly class ChangeCampaignStatusAction
      */
     public function execute(Campaign $campaign, CampaignStatus $status, ?CampaignStatus $from = null): Campaign
     {
+        [$target, $moved] = $this->transition($campaign, $status, $from);
+
+        if ($moved) {
+            $this->announce($target);
+        }
+
+        return $target;
+    }
+
+    /**
+     * The compare-and-set alone, without the event: returns the campaign and whether THIS call
+     * moved it (false: it already was there, it is terminal, or another process won).
+     *
+     * @return array{Campaign, bool}
+     *
+     * @throws InvalidCampaignTransition when `$from` is given and the campaign is not in it
+     */
+    public function transition(Campaign $campaign, CampaignStatus $status, ?CampaignStatus $from = null): array
+    {
         $stored = $this->store->find($campaign->uuid);
         $target = $stored ?? $campaign;
         $current = $target->progress->status;
@@ -56,7 +75,7 @@ final readonly class ChangeCampaignStatusAction
         }
 
         if ($current === $status || $current->isTerminal()) {
-            return $target;
+            return [$target, false];
         }
 
         $target->progress->status = $status;
@@ -80,22 +99,28 @@ final readonly class ChangeCampaignStatusAction
                 throw InvalidCampaignTransition::cannotMove($winner, $status, $from);
             }
 
-            return $winner;
+            return [$winner, false];
         }
 
-        $event = match ($status) {
-            CampaignStatus::Pending => new CampaignPrepared($target),
-            CampaignStatus::Processing => new CampaignStarted($target),
-            CampaignStatus::Completed => new CampaignCompleted($target),
-            CampaignStatus::Failed => new CampaignFailed($target),
-            CampaignStatus::Canceled => new CampaignCancelled($target),
+        return [$target, true];
+    }
+
+    /**
+     * Fire the event of the status the campaign is in.
+     */
+    public function announce(Campaign $campaign): void
+    {
+        $event = match ($campaign->progress->status) {
+            CampaignStatus::Pending => new CampaignPrepared($campaign),
+            CampaignStatus::Processing => new CampaignStarted($campaign),
+            CampaignStatus::Completed => new CampaignCompleted($campaign),
+            CampaignStatus::Failed => new CampaignFailed($campaign),
+            CampaignStatus::Canceled => new CampaignCancelled($campaign),
             CampaignStatus::Created => null,
         };
 
         if ($event !== null) {
             event($event);
         }
-
-        return $target;
     }
 }

@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace RoundlyConsulting\Campaigns\Actions;
 
-use Illuminate\Bus\Batch;
-use Illuminate\Support\Facades\Bus;
 use RoundlyConsulting\Campaigns\Campaign;
 use RoundlyConsulting\Campaigns\CampaignProgress;
 use RoundlyConsulting\Campaigns\CampaignRecipient;
 use RoundlyConsulting\Campaigns\Contracts\CampaignStore;
 use RoundlyConsulting\Campaigns\Enums\CampaignStatus;
 use RoundlyConsulting\Campaigns\Exceptions\CampaignAlreadyExists;
-use RoundlyConsulting\Campaigns\Support\CampaignSettings;
+use RoundlyConsulting\Campaigns\Models\CampaignRecord;
+use RoundlyConsulting\Campaigns\Support\CampaignBatches;
+use Throwable;
 
 /**
  * Store a campaign and its recipients, open its (empty) job batch and move it to Pending,
- * firing CampaignPrepared once the recipients are in place. Nothing is sent until the
- * campaign is started.
+ * firing CampaignPrepared once the recipients are in place, all in one transaction. Nothing
+ * is sent until the campaign is started.
  *
  * The campaign's lifecycle fields start fresh (status Created, no timestamps, no batch).
  * Recipients are scoped to the campaign: one that belongs to another campaign is added as a
@@ -29,7 +29,7 @@ final readonly class PrepareCampaignAction
     public function __construct(
         private CampaignStore $store,
         private ChangeCampaignStatusAction $changeStatus,
-        private CampaignSettings $settings,
+        private CampaignBatches $batches,
     ) {}
 
     /**
@@ -47,39 +47,29 @@ final readonly class PrepareCampaignAction
 
         $recipients = CampaignRecipient::scopeAll($recipients, $campaign->uuid);
 
-        // The callbacks are serialised into the batch and run in whichever process finishes
-        // it, so they capture a plain snapshot and resolve the action there — never `$this`.
-        $snapshot = clone $campaign;
-
         // The batch is opened before anything is stored: a batch that cannot be opened (no
         // `job_batches` table, say) leaves no half-prepared campaign holding the uuid.
-        $batch = Bus::batch([])
-            // A batch pushes every job it is given onto its own queue (a job's `$queue` is
-            // overridden), so the batch is opened on the sending queue the deliveries run on.
-            ->onQueue($this->settings->sendingQueue())
-            // Once every job ran — failed ones included — the campaign ends Completed (or Failed
-            // when nothing got through). A failing job alone ends nothing: the others keep
-            // sending and the campaign stays cancellable.
-            ->finally(static function (Batch $batch) use ($snapshot): void {
-                $snapshot->batch = $batch->id;
-
-                app(FinishCampaignAction::class)->execute($snapshot);
-            })
-            ->allowFailures()
-            ->dispatch();
-
+        $batch = $this->batches->open($campaign);
         $campaign->batch = $batch->id;
 
-        if (! $this->store->insert($campaign)) {
+        // One transaction: a recipient the database refuses, or a CampaignPrepared listener
+        // that throws, leaves no half-prepared campaign holding the uuid.
+        try {
+            return (new CampaignRecord)->getConnection()->transaction(function () use ($campaign, $recipients): Campaign {
+                if (! $this->store->insert($campaign)) {
+                    throw CampaignAlreadyExists::withUuid($campaign->uuid);
+                }
+
+                if ($recipients !== []) {
+                    $this->store->saveRecipients($campaign->uuid, $recipients);
+                }
+
+                return $this->changeStatus->execute($campaign, CampaignStatus::Pending);
+            });
+        } catch (Throwable $e) {
             $batch->delete();
 
-            throw CampaignAlreadyExists::withUuid($campaign->uuid);
+            throw $e;
         }
-
-        if ($recipients !== []) {
-            $this->store->saveRecipients($campaign->uuid, $recipients);
-        }
-
-        return $this->changeStatus->execute($campaign, CampaignStatus::Pending);
     }
 }

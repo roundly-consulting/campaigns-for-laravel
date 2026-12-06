@@ -7,11 +7,13 @@ namespace RoundlyConsulting\Campaigns;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Collection;
 use RoundlyConsulting\Campaigns\Actions\CancelCampaignAction;
+use RoundlyConsulting\Campaigns\Actions\FinishCampaignAction;
 use RoundlyConsulting\Campaigns\Actions\MarkRecipientFailedAction;
 use RoundlyConsulting\Campaigns\Actions\MarkRecipientProcessedAction;
 use RoundlyConsulting\Campaigns\Actions\PrepareCampaignAction;
 use RoundlyConsulting\Campaigns\Actions\StartCampaignAction;
 use RoundlyConsulting\Campaigns\Contracts\CampaignStore;
+use RoundlyConsulting\Campaigns\Enums\CampaignStatus;
 use RoundlyConsulting\Campaigns\Exceptions\CampaignAlreadyExists;
 use RoundlyConsulting\Campaigns\Exceptions\CampaignNotFound;
 use RoundlyConsulting\Campaigns\Exceptions\InvalidCampaignTransition;
@@ -149,6 +151,9 @@ class CampaignManager
     /**
      * Counters are persisted at each status change; while a campaign is Pending or
      * Processing they are read live from its recipients and its batch.
+     *
+     * A Processing campaign whose batch already finished missed its end (the batch's `finally`
+     * failed, and a batch callback is never retried): it ends now.
      */
     private function live(Campaign $campaign): Campaign
     {
@@ -156,6 +161,12 @@ class CampaignManager
             return $campaign;
         }
 
-        return $this->container->make(CampaignBatches::class)->syncProgress($campaign, $this->store());
+        $batches = $this->container->make(CampaignBatches::class);
+
+        if ($campaign->progress->status === CampaignStatus::Processing && $batches->find($campaign)?->finished()) {
+            return $this->container->make(FinishCampaignAction::class)->execute($campaign);
+        }
+
+        return $batches->syncProgress($campaign, $this->store());
     }
 }

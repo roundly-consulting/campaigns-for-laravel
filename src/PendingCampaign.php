@@ -50,7 +50,7 @@ final class PendingCampaign
 
     public function uuid(string $uuid): self
     {
-        $this->uuid = $uuid;
+        $this->uuid = Campaign::normalizeUuid($uuid);
 
         return $this;
     }

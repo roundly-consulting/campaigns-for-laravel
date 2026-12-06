@@ -6,6 +6,24 @@ All notable changes to `campaigns-for-laravel` are documented in this file. The 
 
 ## Unreleased
 
+### Fixed
+
+- Preparing is one transaction: a recipient the database refuses or a `CampaignPrepared` listener
+  that throws leaves no half-prepared campaign holding the uuid, and the opened batch is deleted.
+- A start that fails before its jobs are queued (a `CampaignStarted` listener, the recipients
+  read) moves the campaign back to Pending instead of stranding it in Processing.
+- A start whose prepared batch was pruned opens a fresh one instead of queueing nothing.
+- Cancel moves the campaign to Canceled before it cancels the batch, so the batch's `finally` can
+  no longer end it Completed; a cancel that loses to a concurrent start retries and cancels the
+  batch that start opened.
+- A campaign cancelled while Pending, or started with nobody to send to, deletes its empty batch
+  instead of leaving an unfinished `job_batches` row.
+- `find()` / `all()` end a Processing campaign whose batch already finished (its `finally`
+  failed).
+- Force-deleting a `CampaignRecord` deletes its recipients, and recipient rows still keyed to a
+  uuid keep it taken, so a campaign prepared under a reused uuid never mails the old recipients.
+- A UUID-shaped campaign uuid is lower-cased once, so every store keys it the same way.
+
 ## 2.1.0 - 2026-11-15
 
 ### Added
