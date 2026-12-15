@@ -279,3 +279,24 @@ it('records calls made through an injected manager', function (): void {
     $this->fake->assertDispatched(fn (Campaign $recorded): bool => $recorded->subject === 'Injected');
     $this->fake->assertCancelled($campaign);
 });
+
+it('completes a campaign with nobody to send to, as the real start does', function (): void {
+    $campaign = Campaigns::create('S', 'B')->dispatch();
+
+    expect($campaign->progress->status)->toBe(CampaignStatus::Completed)
+        ->and($campaign->endedAt)->not->toBeNull();
+    $this->fake->assertStarted($campaign->uuid);
+    Event::assertNotDispatched(CampaignCompleted::class);
+});
+
+it('matches uuids in any case, as the real manager does', function (): void {
+    $upper = '3B0F8A52-6C1E-4F7A-9D2B-8E5C4A1F0D73';
+    $campaign = Campaigns::create('S', 'B')->uuid($upper)->to('a@x.tld')->dispatch();
+    $recipient = Campaigns::campaign($campaign)->recipients()[0];
+    $this->fake->markRecipientProcessed($campaign, $recipient);
+    Campaigns::cancel($campaign);
+
+    $this->fake->assertStarted($upper);
+    $this->fake->assertCancelled($upper);
+    $this->fake->assertRecipientProcessed(strtoupper($recipient->uuid));
+});

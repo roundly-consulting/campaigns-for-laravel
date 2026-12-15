@@ -8,6 +8,8 @@ All notable changes to `campaigns-for-laravel` are documented in this file. The 
 
 ### Fixed
 
+- `CampaignsFake`: a started campaign with nobody to send to ends Completed (with `endedAt`), as
+  the real start does, and the assertions match uuids in any case.
 - Preparing is one transaction: a recipient the database refuses or a `CampaignPrepared` listener
   that throws leaves no half-prepared campaign holding the uuid, and the opened batch is deleted.
 - A start that fails before its jobs are queued (a `CampaignStarted` listener, the recipients

@@ -92,6 +92,12 @@ final class CampaignsFake extends CampaignManager
         $campaign->progress->status = CampaignStatus::Processing;
         $campaign->startedAt = Carbon::now();
 
+        // Nobody to send to: the real start completes it at once.
+        if ($this->memory->recipients($campaign->uuid)->isEmpty()) {
+            $campaign->progress->status = CampaignStatus::Completed;
+            $campaign->endedAt = Carbon::now();
+        }
+
         $this->memory->save($campaign);
 
         return $campaign;
@@ -288,7 +294,7 @@ final class CampaignsFake extends CampaignManager
      */
     private static function recorded(array $uuids, Campaign|CampaignRecipient|string|null $subject): bool
     {
-        return $subject === null ? $uuids !== [] : in_array(self::uuidOf($subject), $uuids, true);
+        return $subject === null ? $uuids !== [] : in_array(Campaign::normalizeUuid(self::uuidOf($subject)), array_map(Campaign::normalizeUuid(...), $uuids), true);
     }
 
     private static function matches(CampaignRecipient $recorded, CampaignRecipient|Model|string|null $subject): bool
@@ -296,7 +302,7 @@ final class CampaignsFake extends CampaignManager
         return match (true) {
             $subject === null => true,
             $subject instanceof Model => $recorded->isFor($subject),
-            default => $recorded->uuid === self::uuidOf($subject),
+            default => Campaign::normalizeUuid($recorded->uuid) === Campaign::normalizeUuid(self::uuidOf($subject)),
         };
     }
 
