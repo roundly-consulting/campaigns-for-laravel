@@ -6,6 +6,8 @@ All notable changes to `campaigns-for-laravel` are documented in this file. The 
 
 ## Unreleased
 
+## 2.1.1 - 2026-12-16
+
 ### Fixed
 
 - `CampaignsFake`: a started campaign with nobody to send to ends Completed (with `endedAt`), as
